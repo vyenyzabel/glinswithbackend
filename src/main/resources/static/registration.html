@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glins Cravings - Registration</title>
+    <link rel="stylesheet" href="style.css?v=2">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <div class="split-window">
+        <div class="panel-left">
+            <div class="logo-placeholder" style="background: white; padding: 10px; border-radius: 50%; border: 2px solid #000;">
+                <img src="logo.png" alt="Logo" style="width: 80px;">
+            </div>
+            <h1 class="welcome-title" style="font-size: 32px; font-weight: 800; margin: 20px 0;">Welcome to<br>Glins Cravings!</h1>
+            <p style="font-weight: 600;">Already have an account?<br>Sign in to get started</p>
+            <button class="action-btn" style="background: transparent; margin-top: 20px;" onclick="location.href='login.html'">Sign in</button>
+        </div>
+
+        <div class="panel-right">
+            <h1 class="form-title" style="font-size: 40px; font-weight: 800; margin-bottom: 20px;">Create Account</h1>
+            
+            <div class="form-box">
+                <div class="input-capsule">
+                    <i class="fa-solid fa-address-card"></i>
+                    <input type="text" id="reg-fullname" placeholder="Enter Full Name">
+                </div>
+
+                <div class="input-capsule">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="reg-username" placeholder="Enter Username">
+                </div>
+
+                <div class="input-capsule">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" id="reg-password" placeholder="Enter Password">
+                </div>
+
+                <div class="input-capsule">
+                    <i class="fa-solid fa-cog"></i>
+                    <select id="reg-role">
+                        <option value="" disabled selected>Role</option>
+                        <option value="ADMIN">Admin</option>
+                        <option value="EMPLOYEE">Employee</option>
+                    </select>
+                </div>
+
+                <button class="action-btn" id="signup-btn" style="margin-top: 10px;">Sign up</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.getElementById('signup-btn').addEventListener('click', async function() {
+        const fn = document.getElementById('reg-fullname').value.trim();
+        const un = document.getElementById('reg-username').value.trim();
+        const pw = document.getElementById('reg-password').value.trim();
+        const rl = document.getElementById('reg-role').value;
+
+        if (!fn || !un || !pw || !rl) {
+            showToast('Please fill all fields.', 'error');
+            return;
+        }
+        if (pw.length < 4) {
+            showToast('Password must be at least 4 characters.', 'error');
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fullName: fn,
+                    username: un,
+                    password: pw,
+                    role: rl
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Account created! Redirecting to login…', 'success');
+                setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+            } else {
+                showToast(data.message || 'Registration failed.', 'error');
+            }
+        } catch (err) {
+            showToast('Connection error. Is the backend running?', 'error');
+        }
+    });
+
+    function showToast(msg, type) {
+        const cols = { success: '#28a745', error: '#dc3545', info: '#B86B77', warning: '#ffc107' };
+        let t = document.getElementById('gc-toast');
+        if (!t) {
+            t = document.createElement('div'); t.id = 'gc-toast';
+            t.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:14px;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9999;transition:opacity .4s;opacity:0;pointer-events:none;border:2px solid #000;min-width:260px;text-align:center;';
+            document.body.appendChild(t);
+        }
+        t.style.background = cols[type] || cols.info;
+        t.style.color = type === 'warning' ? '#000' : '#fff';
+        t.textContent = msg;
+        t.style.opacity = '1';
+        clearTimeout(t._h);
+        t._h = setTimeout(() => { t.style.opacity = '0'; }, 2800);
+    }
+    </script>
+</body>
+</html>

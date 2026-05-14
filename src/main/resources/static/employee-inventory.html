@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Inventory View - Glins Cravings</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <div class="dashboard-container" style="width: 1100px; height: auto; min-height: 650px;">
+        <div class="dash-header">
+            <img src="logo.png" alt="Logo" class="dash-logo">
+            <h1 class="dash-title">Glins Cravings: Inventory</h1>
+        </div>
+
+        <div class="inventory-container">
+            <div style="display: flex; justify-content: space-between;">
+                <button class="action-btn" style="width: 100px;" onclick="location.href='employee-dashboard.html'">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </button>
+                <div style="display: flex; gap: 10px;">
+                    </div>
+            </div>
+
+            <div class="table-controls">
+                <div>
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" placeholder="Search stock..." class="search-input">
+                </div>
+                <div>
+                    <label>Category:</label>
+                    <select style="padding: 5px; border-radius: 5px;">
+                        <option>All Items</option>
+                        <option>Korean Snacks</option>
+                        <option>Pinoy Classics</option>
+                        <option>Beverages</option>
+                    </select>
+                </div>
+            </div>
+<div class="table-wrapper">
+            <table class="inventory-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Product Name</th>
+                        <th>Category</th>
+                        <th>Stock</th>
+                        <th>Price</th>
+                        <th>Expiration</th>
+                        <th>Status</th>
+                        </tr>
+                </thead>
+                <tbody id="inventoryBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="logout-footer">
+            <p class="copyright">Copyrights 2025 @ Glins Cravings</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        async function loadInventory() {
+            const items = await getInventory();
+            const tbody = document.getElementById('inventoryBody');
+            tbody.innerHTML = '';
+            items.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.productCode}</td>
+                    <td>${item.name}</td>
+                    <td>${item.category || ''}</td>
+                    <td>${item.stock}</td>
+                    <td>${peso(item.price)}</td>
+                    <td>${item.expirationDate || ''}</td>
+                    <td>${statusBadgeHtml(item.status)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', loadInventory);
+    </script>
+
+</body>
+</html>

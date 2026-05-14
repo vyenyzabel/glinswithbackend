@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Inventory Management - Glins Cravings</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <div class="dashboard-container" style="width: 1100px; height: 650px;">
+        <div class="dash-header">
+            <img src="logo.png" alt="Logo" class="dash-logo">
+            <h1 class="dash-title">Glins Cravings: Inventory</h1>
+        </div>
+
+        <div class="inventory-container">
+            <div style="display: flex; justify-content: space-between;">
+                <button class="action-btn" style="width: 100px;" onclick="location.href='admin-dashboard.html'">
+                    <i class="fa-solid fa-chevron-left"></i> Back
+                </button>
+                <div style="display: flex; gap: 10px;">
+                    <button class="action-btn" style="background-color: #f8d7da;">Print Report</button>
+                    <button class="action-btn" style="background-color: #28a745; color: white;" onclick="openModal()">+ Add New Item</button>
+                </div>
+            </div>
+
+            <div class="table-controls">
+                <div>
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" placeholder="Search by name or ID..." class="search-input">
+                </div>
+                <div>
+                    <label>Category:</label>
+                    <select style="padding: 5px; border-radius: 5px;">
+                        <option>All Items</option>
+                        <option>Korean Snacks</option>
+                        <option>Pinoy Classics</option>
+                        <option>Drinks & Shakes</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Stock</th>
+                            <th>Price</th>
+                            <th>Expiration</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryBody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="logout-footer">
+            <p class="copyright">Copyrights 2025 @ Glins Cravings</p>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">Add New Product</div>
+            <input type="hidden" id="editItemId" value="">
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" id="newItemName" placeholder="e.g. Potato Corndog">
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <select id="newItemCategory">
+                    <option>Korean Snacks</option>
+                    <option>Pinoy Classics</option>
+                    <option>Fusion Specials</option>
+                    <option>Drinks & Shakes</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Price (₱)</label>
+                    <input type="number" id="newItemPrice" placeholder="0.00">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Stock</label>
+                    <input type="number" id="newItemStock" placeholder="10">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Expiration Date</label>
+                <input type="date" id="newItemExp">
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="action-btn" style="background-color: #EABFB9; flex: 1;" onclick="closeModal()">Cancel</button>
+                <button class="action-btn" style="background-color: #28a745; color: white; flex: 1;" onclick="saveItem()">Save Product</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        requireLogin();
+
+        function openModal() {
+            document.getElementById('addModal').style.display = 'flex';
+        }
+        function closeModal() {
+            document.getElementById('addModal').style.display = 'none';
+            document.getElementById('editItemId').value = '';
+            document.getElementById('newItemName').value = '';
+            document.getElementById('newItemCategory').value = 'Korean Snacks';
+            document.getElementById('newItemPrice').value = '';
+            document.getElementById('newItemStock').value = '';
+            document.getElementById('newItemExp').value = '';
+            document.querySelector('#addModal .modal-header').textContent = 'Add New Product';
+            document.querySelector('#addModal .action-btn:last-child').textContent = 'Save Product';
+        }
+
+        async function renderInventory() {
+            const items = await getInventory();
+            const tbody = document.getElementById('inventoryBody');
+            tbody.innerHTML = '';
+
+            items.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.productCode}</td>
+                    <td>${item.name}</td>
+                    <td>${item.category || ''}</td>
+                    <td>${item.stock}</td>
+                    <td>${peso(item.price)}</td>
+                    <td>${item.expirationDate || ''}</td>
+                    <td>${statusBadgeHtml(item.status)}</td>
+                    <td>
+                        <i class="fa-solid fa-pen" style="color: #B86B77; cursor: pointer;" onclick="editItem(${item.id})"></i>
+                        <i class="fa-solid fa-trash" style="color: #666; cursor: pointer; margin-left: 10px;" onclick="deleteItem(${item.id})"></i>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function deleteItem(id) {
+            if (!confirm('Delete this item?')) return;
+            const res = await deleteInventoryItem(id);
+            if (res.success) {
+                await renderInventory();
+                showToast('Item deleted.', 'info');
+            } else {
+                showToast(res.message || 'Delete failed.', 'error');
+            }
+        }
+
+        async function saveItem() {
+            const editId = document.getElementById('editItemId').value;
+            const name = document.getElementById('newItemName').value.trim();
+            const cat = document.getElementById('newItemCategory').value;
+            const price = document.getElementById('newItemPrice').value;
+            const stock = document.getElementById('newItemStock').value;
+            const exp = document.getElementById('newItemExp').value;
+
+            if(!name || !price) {
+                showToast('Name and price are required.', 'error');
+                return;
+            }
+
+            const data = {
+                name: name,
+                category: cat,
+                stock: parseInt(stock) || 0,
+                price: parseFloat(price),
+                expirationDate: exp || null
+            };
+
+            let res;
+            if (editId) {
+                res = await updateInventoryItem(editId, data);
+            } else {
+                res = await addInventoryItem({
+                    name: name,
+                    category: cat,
+                    stock: parseInt(stock) || 0,
+                    price: parseFloat(price),
+                    expiration: exp
+                });
+            }
+
+            if (res && res.success) {
+                await renderInventory();
+                closeModal();
+                showToast(editId ? 'Product updated!' : 'Product added!', 'success');
+            } else {
+                showToast((res && res.message) || 'Operation failed.', 'error');
+            }
+        }
+
+        async function editItem(id) {
+            const items = await getInventory();
+            const item = items.find(p => p.id === id);
+            if (!item) return;
+            document.getElementById('editItemId').value = id;
+            document.getElementById('newItemName').value = item.name;
+            document.getElementById('newItemCategory').value = item.category || '';
+            document.getElementById('newItemPrice').value = item.price;
+            document.getElementById('newItemStock').value = item.stock;
+            document.getElementById('newItemExp').value = item.expirationDate || '';
+            document.querySelector('#addModal .modal-header').textContent = 'Edit Product';
+            document.querySelector('#addModal .action-btn:last-child').textContent = 'Update Product';
+            openModal();
+        }
+
+        document.addEventListener('DOMContentLoaded', renderInventory);
+    </script>
+</body>
+</html>
